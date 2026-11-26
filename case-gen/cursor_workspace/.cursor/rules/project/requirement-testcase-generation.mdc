@@ -1,0 +1,16 @@
+---
+description: 本地需求上传生成测试用例
+globs:
+  - uploads/**
+  - iterations/**
+---
+
+# 本地需求用例生成（Project）
+
+涉及 `uploads/` 或 `iterations/` 下生成/更新 `testcases.json` / `testcases.md` 时：
+
+1. 读取 Skill **requirement-testcase-generation**
+2. 按 Skill：读 generation-context → 读 uploads → 评审 → 生成 → 落盘 iterations/
+3. **禁止**调用外部项目管理系统拉需求或回传；以本地文件为唯一需求真源
+
+用例变更以 `testcases.json` 为真源。

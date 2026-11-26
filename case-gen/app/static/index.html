@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaseGenPlatform · 用例生成器</title>
+  <style>
+    :root { --bg:#0f1419; --card:#1a2332; --text:#e7ecf3; --muted:#9aa7b8; --accent:#3d8bfd; --ok:#3ecf8e; --bad:#f07178; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", "PingFang SC", sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:28px 24px 8px; }
+    h1 { margin:0 0 6px; font-size:1.6rem; }
+    .sub { color:var(--muted); margin:0; }
+    main { display:grid; gap:16px; padding:16px 24px 48px; max-width:1100px; }
+    .card { background:var(--card); border-radius:12px; padding:16px 18px; }
+    .card h2 { margin:0 0 12px; font-size:1.1rem; }
+    label { display:block; font-size:.85rem; color:var(--muted); margin:8px 0 4px; }
+    input, button { font:inherit; }
+    input[type=text], input[type=file] { width:100%; padding:8px 10px; border-radius:8px; border:1px solid #2b3a4d; background:#101820; color:var(--text); }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+    .row > div { flex:1; min-width:180px; }
+    button { margin-top:12px; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; cursor:pointer; }
+    button.secondary { background:#2b3a4d; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #243246; vertical-align:top; }
+    .muted { color:var(--muted); }
+    .ok { color:var(--ok); } .bad { color:var(--bad); }
+    .msg { margin-top:10px; font-size:.9rem; }
+    footer { padding:8px 24px 24px; color:var(--muted); font-size:.8rem; }
+    a { color:#7eb6ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CaseGenPlatform</h1>
+    <p class="sub">上传需求 → Cursor 生成用例；也可上传已有用例直写飞书</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. 需求生成</h2>
+      <div class="row">
+        <div>
+          <label>提交人 *</label>
+          <input id="genSubmitter" type="text" placeholder="张三" />
+        </div>
+        <div>
+          <label>任务标题（可选）</label>
+          <input id="genTitle" type="text" placeholder="某需求迭代" />
+        </div>
+      </div>
+      <label>需求文件（.md / .txt / .docx / .xmind）</label>
+      <input id="genFiles" type="file" multiple accept=".md,.txt,.docx,.xmind" />
+      <button id="btnGen">开始生成</button>
+      <div id="genMsg" class="msg muted"></div>
+    </section>
+
+    <section class="card">
+      <h2>任务列表</h2>
+      <button class="secondary" id="btnRefresh">刷新</button>
+      <div style="overflow:auto; margin-top:8px;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>标题</th><th>提交人</th><th>状态</th><th>飞书</th><th>日志</th></tr>
+          </thead>
+          <tbody id="jobBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. 用例导入飞书</h2>
+      <div class="row">
+        <div>
+          <label>标题（可选）</label>
+          <input id="impTitle" type="text" />
+        </div>
+        <div>
+          <label>提交人（可选）</label>
+          <input id="impSubmitter" type="text" />
+        </div>
+      </div>
+      <label>用例文件（.json / .xmind）</label>
+      <input id="impFile" type="file" accept=".json,.xmind" />
+      <button id="btnImp">导入飞书</button>
+      <div id="impMsg" class="msg muted"></div>
+    </section>
+  </main>
+  <footer>
+    需配置环境变量 <code>CURSOR_API_KEY</code>；开启飞书写出时还需 <code>FEISHU_APP_SECRET</code> 与 config 中的飞书占位项。无登录，请仅内网使用。
+    · <a href="/docs">API 文档</a> · <a href="/health">/health</a>
+  </footer>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function refreshJobs() {
+      const res = await fetch('/case-gen/jobs?limit=30');
+      const data = await res.json();
+      const body = $('jobBody');
+      body.innerHTML = '';
+      (data.items || []).forEach((j) => {
+        const tr = document.createElement('tr');
+        const stClass = j.status === 'success' ? 'ok' : (j.status === 'failed' ? 'bad' : '');
+        tr.innerHTML = `
+          <td>${j.id}</td>
+          <td>${j.title || ''}</td>
+          <td>${j.submitter || ''}</td>
+          <td class="${stClass}">${j.status || ''}</td>
+          <td>${j.feishu_url ? `<a href="${j.feishu_url}" target="_blank">打开</a>` : '-'}</td>
+          <td><a href="/case-gen/jobs/${j.id}/log" target="_blank">日志</a></td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    $('btnRefresh').onclick = () => refreshJobs().catch(console.error);
+
+    $('btnGen').onclick = async () => {
+      const submitter = $('genSubmitter').value.trim();
+      const files = $('genFiles').files;
+      const msg = $('genMsg');
+      if (!submitter) { msg.textContent = '请填写提交人'; return; }
+      if (!files.length) { msg.textContent = '请选择需求文件'; return; }
+      const fd = new FormData();
+      fd.append('submitter', submitter);
+      const title = $('genTitle').value.trim();
+      if (title) fd.append('title', title);
+      for (const f of files) fd.append('files', f);
+      msg.textContent = '提交中…';
+      try {
+        const res = await fetch('/case-gen/generate', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+        msg.textContent = `已入队 job_id=${data.job_id}`;
+        await refreshJobs();
+      } catch (e) {
+        msg.textContent = '失败：' + e.message;
+      }
+    };
+
+    $('btnImp').onclick = async () => {
+      const file = $('impFile').files[0];
+      const msg = $('impMsg');
+      if (!file) { msg.textContent = '请选择用例文件'; return; }
+      const fd = new FormData();
+      fd.append('file', file);
+      const t = $('impTitle').value.trim();
+      const s = $('impSubmitter').value.trim();
+      if (t) fd.append('title', t);
+      if (s) fd.append('submitter', s);
+      msg.textContent = '导入中…';
+      try {
+        const res = await fetch('/case-import/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+        msg.textContent = data.ok
+          ? `成功，写入 ${data.records_written || 0} 行 ${data.wiki_url || ''}`
+          : (data.message || '未完成');
+      } catch (e) {
+        msg.textContent = '失败：' + e.message;
+      }
+    };
+
+    refreshJobs().catch(console.error);
+    setInterval(() => refreshJobs().catch(() => {}), 8000);
+  </script>
+</body>
+</html>

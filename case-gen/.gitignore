@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+config.yaml
+data/*.db
+data/cursor-output/
+cursor_workspace/uploads/
+cursor_workspace/iterations/
+*.log
+.DS_Store

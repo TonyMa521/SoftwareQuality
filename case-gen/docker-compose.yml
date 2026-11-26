@@ -1,0 +1,22 @@
+services:
+  casegen:
+    build: .
+    ports:
+      - "8010:8010"
+    environment:
+      CONFIG_PATH: /app/config.docker.yaml
+      CURSOR_API_KEY: "${CURSOR_API_KEY:-}"
+      FEISHU_APP_SECRET: "${FEISHU_APP_SECRET:-}"
+      CASEGEN_RESULT_WEBHOOK_URL: "${CASEGEN_RESULT_WEBHOOK_URL:-}"
+      TZ: Asia/Shanghai
+    volumes:
+      - casegen_data:/data
+      - casegen_workspace:/workspace
+      - casegen_output:/output
+      # 按需挂载宿主机 Cursor Agent CLI，例如：
+      # - /path/to/agent:/usr/local/bin/agent:ro
+
+volumes:
+  casegen_data:
+  casegen_workspace:
+  casegen_output:

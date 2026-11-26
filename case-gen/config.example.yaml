@@ -1,0 +1,35 @@
+app:
+  title: "CaseGenPlatform"
+  subtitle: "用例生成器"
+
+  app_db:
+    driver: sqlite
+    sqlite_path: "data/casegen.db"
+
+  cursor_testcase_gen:
+    enabled: true
+    # Windows 例：C:/Users/xxx/AppData/Local/cursor-agent/agent.cmd
+    agent_bin: ""
+    workspace_dir: "cursor_workspace"
+    output_dir: "data/cursor-output"
+    prompt: "根据 uploads 目录中的需求文档生成测试用例"
+    model: ""
+    timeout_seconds: 1800
+    idle_timeout_seconds: 600
+    max_concurrent: 1
+    max_reconnect_attempts: 3
+    result_webhook_url: ""
+
+  feishu:
+    app_id: ""
+    base_url: "https://open.feishu.cn"
+    http_timeout: 30
+
+  feishu_testcase_export:
+    enabled: false
+    space_id: ""
+    cases_parent_node_token: ""
+    template_node_token: ""
+    template_table_name: ""
+    month_node_obj_type: "docx"
+    wiki_link_base: ""

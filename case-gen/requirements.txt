@@ -1,0 +1,10 @@
+uvicorn
+watchfiles
+fastapi
+requests
+pyyaml
+pydantic
+python-multipart
+pytest
+httpx
+xmindparser
