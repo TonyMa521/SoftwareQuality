@@ -1,9 +1,5 @@
 # CaseGenPlatform（用例生成器）
 
-从 TapdTestAssistant 拆出的独立产品：上传需求文件 → Cursor Agent CLI 生成测试用例；可选写入飞书多维表格；也可上传已有用例 JSON/XMind 直写飞书。
-
-**需求仅来自本地上传文件。无登录鉴权，请仅内网使用。**
-
 ## 快速开始
 
 见 [docs/DEPLOY.md](docs/DEPLOY.md)。
